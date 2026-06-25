@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2196F3" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Aura Weather — Live Forecasts</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body data-theme="light" data-weather="clear-day" data-unit="c">
+  <a href="#main" class="skip-link">Skip to main content</a>
+  
+  <canvas id="weatherCanvas" aria-hidden="true"></canvas>
+  <div class="bg-layer" aria-hidden="true"></div>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <header class="topbar" role="banner">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+        <defs>
+          <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFC107" />
+            <stop offset="100%" stop-color="#FF9800" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#brandGrad)" d="M6 19a5 5 0 0 1-.7-9.95A7 7 0 0 1 19 9.05 4.5 4.5 0 0 1 18 18H6z" />
+      </svg>
+      <span>Aura<strong>Weather</strong></span>
+    </div>
+
+    <div class="search-wrap" role="search">
+      <label for="cityInput" class="sr-only">Search city</label>
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="currentColor" d="m21 20-5.6-5.6a7.5 7.5 0 1 0-1.4 1.4L20 21l1-1zM4 10.5a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0z" />
+        </svg>
+        <input
+          id="cityInput"
+          type="text"
+          placeholder="Search city (e.g., Accra, London, Tokyo)"
+          aria-label="Search city"
+          autocomplete="off"
+        />
+        <button id="clearBtn" class="icon-btn ghost" aria-label="Clear search" hidden>✕</button>
+      </div>
+      <button id="searchBtn" class="btn primary" type="button" aria-label="Search">Search</button>
+
+      <button
+        id="locBtn"
+        class="btn"
+        type="button"
+        aria-label="Use current location"
+        title="Use current location"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.06A7 7 0 0 0 13 5.06V3h-2v2.06A7 7 0 0 0 5.06 11H3v2h2.06A7 7 0 0 0 11 18.94V21h2v-2.06A7 7 0 0 0 18.94 13H21v-2z" />
+        </svg>
+        <span>Use my location</span>
+      </button>
+
+      <button
+        id="refreshBtn"
+        class="btn"
+        type="button"
+        aria-label="Refresh weather"
+        title="Refresh weather"
+      >
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path fill="currentColor" d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26l1.45-1.45C5.64 11.17 5 9.68 5 8c0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.64A5.96 5.96 0 0 0 18 8c0-4.42-3.58-8-8-8-1.57 0-3.03.46-4.26 1.24l1.45 1.45A5.96 5.96 0 0 1 12 4c3.31 0 6 2.69 6 6 0 1.57-.46 3.03-1.24 4.26z" />
+        </svg>
+        <span>Refresh</span>
+      </button>
+
+      <div class="unit-toggle" role="group" aria-label="Temperature unit">
+        <button id="unitC" class="unit-btn is-active" type="button" aria-pressed="true">°C</button>
+        <button id="unitF" class="unit-btn" type="button" aria-pressed="false">°F</button>
+      </div>
+
+      <button id="themeBtn" class="icon-btn" aria-label="Toggle theme" title="Toggle theme">
+        <svg
+          id="themeIcon"
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          aria-hidden="true"
+        >
+          <path fill="currentColor" d="M21 12.8A9 9 0 0 1 11.2 3a7 7 0 1 0 9.8 9.8z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="recentRow" class="recent-row" aria-label="Recent searches"></div>
+
+  <div
+    id="toast"
+    class="toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    hidden
+  ></div>
+
+  <main id="main" class="dashboard" tabindex="-1">
+    <section id="alertBanner" class="alert-banner" role="alert" aria-live="polite" hidden></section>
+
+    <section class="card hero" id="heroCard" aria-label="Current weather">
+      <div class="hero-skeleton skeleton" id="heroSkeleton"></div>
+      <div class="hero-content" id="heroContent" hidden>
+        <div class="hero-left">
+          <div class="location">
+            <h1 id="cityName">—</h1>
+            <p id="dateTime" class="muted"></p>
+          </div>
+          <div class="now">
+            <div class="now-icon" id="nowIcon" aria-hidden="true"></div>
+            <div>
+              <div class="temp">
+                <span id="temp">--</span><sup id="tempUnit">°C</sup>
+              </div>
+              <div class="desc" id="desc">—</div>
+              <div class="feels muted">
+                Feels like <span id="feels">--</span>°
+              </div>
+            </div>
+          </div>
+          <div class="sun-track" id="sunTrack" aria-label="Sunrise to sunset progress">
+            <svg viewBox="0 0 300 40" class="sun-arc">
+              <path class="sun-arc-path" d="M 10 38 A 140 140 0 0 1 290 38" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+              <circle id="sunDot" class="sun-dot" cx="10" cy="38" r="6" />
+              <text x="10" y="54" class="sun-label" id="sunriseLabel">Rise --</text>
+              <text x="260" y="54" class="sun-label" id="sunsetLabel">Set --</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="stat" role="listitem">
+            <span class="stat-label">Humidity</span>
+            <span class="stat-val" id="humidity">—</span>
+            <div class="mini-gauge humidity-gauge"><div class="gauge-fill" id="humGauge"></div></div>
+          </div>
+          <div class="stat" role="listitem" id="windStat">
+            <span class="stat-label">Wind</span>
+            <span class="stat-val" id="wind">—</span>
+            <div class="wind-rose" id="windRose" aria-hidden="true">
+              <div class="wind-arrow" id="windArrow"></div>
+            </div>
+          </div>
+          <div class="stat" role="listitem">
+            <span class="stat-label">Pressure</span>
+            <span class="stat-val" id="pressure">—</span>
+            <div class="pressure-bar"><div class="pressure-fill" id="pressureFill"></div></div>
+          </div>
+          <div class="stat" role="listitem">
+            <span class="stat-label">Visibility</span>
+            <span class="stat-val" id="visibility">—</span>
+          </div>
+          <div class="stat stat-uv" role="listitem">
+            <span class="stat-label">UV Index</span>
+            <div class="uv-display">
+              <svg class="uv-gauge" viewBox="0 0 100 100" id="uvGauge">
+                <circle class="uv-bg" cx="50" cy="50" r="40" />
+                <circle class="uv-arc" id="uvArc" cx="50" cy="50" r="40" />
+                <text class="uv-text" x="50" y="50" id="uvText">--</text>
+              </svg>
+            </div>
+          </div>
+          <div class="stat" role="listitem">
+            <span class="stat-label">Dew Point</span>
+            <span class="stat-val" id="dewPoint">—</span>
+          </div>
+          <div class="stat" role="listitem">
+            <span class="stat-label">Comfort</span>
+            <span class="stat-val" id="comfort">—</span>
+          </div>
+          <div class="stat" role="listitem">
+            <span class="stat-label">AQI</span>
+            <span class="stat-val" id="aqi">—</span>
+            <span class="stat-detail muted" id="aqiDetail"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card precip enhanced" aria-label="Precipitation probability next 24 hours">
+      <header class="card-head">
+        <h2>Precipitation · Next 24h</h2>
+        <span class="muted" id="precipHint">Chance of rain by hour</span>
+      </header>
+      <div
+        class="precip-chart"
+        id="precipChart"
+        role="group"
+        aria-roledescription="hourly precipitation bars"
+        aria-label="Hourly precipitation probability chart. Use left and right arrow keys to navigate bars."
+      ></div>
+    </section>
+
+    <section class="card hourly" aria-label="Hourly forecast">
+      <header class="card-head">
+        <h2>Next 24 hours</h2>
+        <span class="muted" id="hourlyHint">Loading…</span>
+      </header>
+      <div class="hourly-scroll" id="hourlyList" tabindex="0" aria-label="Scrollable hourly forecast">
+        <div class="skeleton h-skel"></div><div class="skeleton h-skel"></div><div class="skeleton h-skel"></div>
+        <div class="skeleton h-skel"></div><div class="skeleton h-skel"></div><div class="skeleton h-skel"></div>
+      </div>
+    </section>
+
+    <section class="card daily" aria-label="7-day forecast">
+      <header class="card-head">
+        <h2>7-Day Forecast</h2>
+      </header>
+      <div class="daily-list" id="dailyList">
+        <div class="skeleton d-skel"></div><div class="skeleton d-skel"></div>
+        <div class="skeleton d-skel"></div><div class="skeleton d-skel"></div>
+      </div>
+    </section>
+
+    <section class="card regions" id="regionsCard" aria-label="Other regions in your country" hidden>
+      <header class="card-head">
+        <h2>Regions in <span id="regionsCountry">—</span></h2>
+        <span class="muted" id="regionsHint">Loading…</span>
+      </header>
+      <div class="regions-grid" id="regionsGrid" role="list" aria-label="List of regions"></div>
+    </section>
+  </main>
+
+  <footer class="foot muted" role="contentinfo">
+    Data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>
+  </footer>
+
+  <script src="./script.js" type="module"></script>
+</body>
+</html>
